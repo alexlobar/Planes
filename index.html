@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- data-build debe coincidir con VERSION (js/utils.js) y CACHE (sw.js) -->
+<html lang="es" data-build="0.2.0">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Planes</title>
+  <meta name="description" content="Un juego rápido para decidir qué hacemos hoy, con histórico, ideas y días por delante.">
+  <meta name="theme-color" content="#fff1f3">
+  <meta name="referrer" content="no-referrer">
+  <!-- Lo que se ve en el chat al mandar un enlace -->
+  <meta property="og:title" content="Planes">
+  <meta property="og:description" content="Elige tu mood, juega y a ver qué plan sale.">
+  <meta property="og:image" content="https://alexlobar.github.io/Planes/icon-512.png">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app">
+    <nav id="nav" class="nav" aria-label="Secciones"><span class="nav__marca">Planes</span></nav>
+    <main id="main" class="main"><p class="texto cargando">Abriendo…</p></main>
+  </div>
+  <div id="avisos" class="avisos"></div>
+  <noscript><p class="texto cargando">Planes necesita JavaScript.</p></noscript>
+
+  <!-- El orden importa: cada fichero usa los de arriba -->
+  <script src="js/almacen.js" data-app="Planes"></script>
+  <script src="js/guardado.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/iconos.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/calc.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/copias.js"></script>
+  <script src="js/enlaces.js"></script>
+  <script src="js/planes.js"></script>
+  <script src="js/jugar.js"></script>
+  <script src="js/dias.js"></script>
+  <script src="js/historico.js"></script>
+  <script src="js/ideas.js"></script>
+  <script src="js/ajustes.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
