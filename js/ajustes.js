@@ -1,5 +1,5 @@
 /* ============================================================
-   ajustes.js — la partida, copias, aspecto, espacio y versión.
+   ajustes.js — nombres, sorpresas, la partida, copias, aspecto, espacio y versión.
    ============================================================ */
 window.PL = window.PL || {};
 PL.ajustes = (function () {
@@ -37,6 +37,8 @@ PL.ajustes = (function () {
 
       tarjeta('Cada uno en su móvil', [el('p', { class: 'texto', text: 'Los nombres firman lo que os mandáis. Se quedan en este dispositivo y en vuestros enlaces.' }), el('div', { class: 'dos' }, yo, nombre), pegado,
         el('div', { class: 'fila' }, UI.boton('Abrir enlace', { onclick: function () { if (pegado.leer().trim()) PL.enlaces.abrir(pegado.leer()).then(function (si) { if (si) pegado.control.value = ''; }); else pegado.control.focus(); } }))]),
+
+      PL.sorpresas.tarjeta(),
 
       tarjeta('La partida', [
         UI.opciones('Tiempo por ronda', String(S.ajustes.tiempo), [{ id: '0', nombre: 'Sin prisa' }, { id: '10', nombre: '10 s' }, { id: '20', nombre: '20 s' }, { id: '30', nombre: '30 s' }],

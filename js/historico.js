@@ -17,6 +17,7 @@ PL.historico = (function () {
     if (!sitio) return;
     const hechos = S.lista('planes').filter(function (p) { return p.hecho; });
     sitio.replaceChildren();
+    U.poner(sitio, [PL.sorpresas.recuerdos()]);
     if (!hechos.length) {
       sitio.appendChild(UI.vacio('Aquí irá todo lo que hagáis', 'Cuando hagáis un plan, marcadlo como hecho y ponedle corazones. También podéis apuntar los de antes.', UI.boton('Apuntar uno', { icono: 'mas', onclick: apuntar })));
       return;

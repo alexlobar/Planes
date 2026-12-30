@@ -1,5 +1,5 @@
 /* ============================================================
-   store.js — los datos: moods, ideas, planes y grupos de días.
+   store.js — los datos: moods, ideas, planes, grupos de días y notas.
    Es la ÚNICA capa que los lee y los escribe. Van en IndexedDB
    (guardado.js), como un solo texto JSON.
    ============================================================ */
@@ -9,13 +9,16 @@ PL.store = (function () {
   const U = PL.utils;
 
   const KEY = 'planes.v1';
-  const ESQUEMA = 1;                 // forma de los datos, no la versión de la app
+  const ESQUEMA = 2;                 // forma de los datos, no la versión de la app
   const DIAS_BORRADO = 30;           // lo borrado se guarda un tiempo para que juntar copias no lo resucite
   const DIA = 86400000;
-  const COLECCIONES = ['moods', 'ideas', 'planes', 'bloques'];
+  const BASICAS = ['moods', 'ideas', 'planes', 'bloques'];      // las que tiene cualquier versión: sin ellas, está dañado
+  const COLECCIONES = BASICAS.concat('notas');                    // desde el esquema 2
+  const SEMILLA_1 = 52;              // ideas de partida que había antes de apuntar cuántas se han puesto ya
+  const NOTA = { id: 'n_juntos', titulo: 'Cosas que hacer juntos', creado: 1, editado: 1 };
   const TIEMPOS = [0, 10, 20, 30];
 
-  let estado = null;
+  let estado = null, nuevas = 0;
   const oyentes = [];
   let alFallar = function () {};
 
@@ -85,14 +88,25 @@ PL.store = (function () {
       return Object.assign(comunes(o, 'b'), {
         nombre: texto(o.nombre, 60) || 'Unos días', desde: U.fecha(o.desde) ? o.desde : U.hoy(), dias: entero(o.dias, 1, 60) || 1, notas: texto(o.notas, 2000)
       });
+    },
+    // Un título, un texto libre y cosas que se tachan.
+    notas: function (o) {
+      const vistas = {};
+      return Object.assign(comunes(o, 'n'), {
+        titulo: texto(o.titulo, 60) || 'Sin título', texto: texto(o.texto, 4000),
+        cosas: (Array.isArray(o.cosas) ? o.cosas : []).slice(0, 500).filter(function (c) { return c && typeof c === 'object'; })
+          .map(function (c) { return { id: idsDe([c.id], 1)[0] || U.id('c'), texto: texto(c.texto, 200), hecho: c.hecho === true }; })
+          .filter(function (c) { if (!c.texto || vistas[c.id]) return false; vistas[c.id] = 1; return true; })
+      });
     }
   };
 
   function limpiar(o) {
     // Sin datos: moods e ideas de partida.
-    if (!o) o = { moods: U.MOODS.map(function (m) { return Object.assign({ creado: 1, editado: 1 }, m); }), ideas: U.semilla() };
+    if (!o) o = { moods: U.MOODS.map(function (m) { return Object.assign({ creado: 1, editado: 1 }, m); }), ideas: U.semilla(), semilla: U.semilla().length };
     const a = o.ajustes || {};
-    const s = { version: ESQUEMA, ajustes: {
+    if (!Array.isArray(o.notas)) o = Object.assign({}, o, { notas: [NOTA] });
+    const s = { version: ESQUEMA, semilla: entero(o.semilla, 0, 9999) || SEMILLA_1, ajustes: {
       avisoCopia: [0, 7, 14, 30].indexOf(a.avisoCopia) >= 0 ? a.avisoCopia : 7,
       yo: texto(a.yo, 30),                   // firma lo que se manda
       nombre: texto(a.nombre, 30),           // la otra persona
@@ -109,11 +123,24 @@ PL.store = (function () {
     return s;
   }
 
+  /**
+   * Mete las ideas de partida que haya traído una versión nueva. Se cuenta
+   * hasta cuál se han puesto, en vez de mirar cuáles faltan: así las borradas
+   * no vuelven. → cuántas han entrado
+   */
+  function ponerAlDia(s) {
+    const todas = U.semilla();
+    let n = 0;
+    todas.slice(s.semilla).forEach(function (i) { if (!s.ideas.some(function (x) { return x.id === i.id; })) { s.ideas.push(SANEAR.ideas(i)); n++; } });
+    s.semilla = Math.max(s.semilla, todas.length);
+    return n;
+  }
+
   /** El texto guardado, ya como objeto; null si está dañado o no es de esta app. */
   function leerTexto(t) {
     try {
       const o = JSON.parse(t);
-      return o && typeof o === 'object' && COLECCIONES.every(function (c) { return Array.isArray(o[c]); }) ? o : null;
+      return o && typeof o === 'object' && BASICAS.every(function (c) { return Array.isArray(o[c]); }) ? o : null;
     } catch (e) { return null; }
   }
 
@@ -121,6 +148,7 @@ PL.store = (function () {
   function cargar() {
     const t = Datos.leer(KEY);
     estado = limpiar(t ? leerTexto(t) : null);
+    nuevas = ponerAlDia(estado);
     const tope = Date.now() - DIAS_BORRADO * DIA;
     let quitados = 0;
     COLECCIONES.forEach(function (c) {
@@ -128,7 +156,7 @@ PL.store = (function () {
       estado[c] = estado[c].filter(function (x) { return !x.borrado || x.borrado > tope; });
       quitados += antes - estado[c].length;
     });
-    if (quitados) escribir();
+    if (quitados || nuevas) escribir();
   }
   function suscribir(fn) { oyentes.push(fn); }
   function emitir(que) { oyentes.forEach(function (fn) { fn(que); }); }
@@ -222,7 +250,7 @@ PL.store = (function () {
   /* ── Juntar y reemplazar (copias y dos ventanas a la vez) ─
      Por id: gana lo editado más tarde. */
   function juntarEstados(mio, suyo) {
-    const r = { version: ESQUEMA, ajustes: mio.ajustes };
+    const r = { version: ESQUEMA, semilla: Math.max(mio.semilla, suyo.semilla), ajustes: mio.ajustes };
     COLECCIONES.forEach(function (c) {
       const por = {}, orden = [];
       mio[c].concat(suyo[c]).forEach(function (x) {
@@ -233,20 +261,21 @@ PL.store = (function () {
     });
     return r;
   }
-  function juntar(datos) { estado = juntarEstados(estado, limpiar(datos)); return commit('todo'); }
-  function reemplazar(datos) { estado = limpiar(datos); return commit('todo'); }
+  function juntar(datos) { estado = juntarEstados(estado, limpiar(datos)); ponerAlDia(estado); return commit('todo'); }
+  function reemplazar(datos) { estado = limpiar(datos); ponerAlDia(estado); return commit('todo'); }
 
-  /** «52 ideas · 3 planes con día · 14 hechos» */
+  /** «52 ideas · 3 planes con día · 14 hechos · 8 cosas en notas» */
   function resumen(datos) {
     const s = limpiar(datos || estado), vivos = function (c) { return s[c].filter(function (x) { return !x.borrado; }); };
     const hechos = vivos('planes').filter(function (p) { return p.hecho; }).length;
-    return [U.contar(vivos('ideas').length, 'idea', 'ideas'), U.contar(vivos('planes').length - hechos, 'plan con día', 'planes con día'), U.contar(hechos, 'hecho', 'hechos')].join(' · ');
+    const cosas = vivos('notas').reduce(function (n, x) { return n + x.cosas.length + (x.texto ? 1 : 0); }, 0);
+    return [U.contar(vivos('ideas').length, 'idea', 'ideas'), U.contar(vivos('planes').length - hechos, 'plan con día', 'planes con día'), U.contar(hechos, 'hecho', 'hechos'), cosas && U.contar(cosas, 'cosa en notas', 'cosas en notas')].filter(Boolean).join(' · ');
   }
 
   return {
     KEY: KEY, ESQUEMA: ESQUEMA, TIEMPOS: TIEMPOS, datos: Datos,
     cargar: cargar, suscribir: suscribir, leerTexto: leerTexto, limpiar: limpiar, sanear: function (col, o) { return SANEAR[col](o); }, resumen: resumen,
-    get estado() { return estado; }, get ajustes() { return estado.ajustes; },
+    get estado() { return estado; }, get nuevas() { return nuevas; }, get ajustes() { return estado.ajustes; },
     lista: lista, ver: ver, moodsDe: moodsDe, guardar: guardar, cambiar: cambiar, tirar: tirar, sacar: sacar, ajuste: ajuste,
     hacer: hacer, devolver: devolver, guardarBloque: guardarBloque, recibir: recibir, juntar: juntar, reemplazar: reemplazar,
     set alFallar(fn) { alFallar = fn; }

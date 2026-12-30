@@ -103,10 +103,10 @@ PL.copias = (function () {
   /* ── Recordatorio ──────────────────────────────────────── */
   /** El recado de la pantalla de inicio cuando toca hacer copia; null si no toca. */
   function aviso() {
-    // Las ideas de partida (creado: 1) no cuentan: sin nada propio no hay nada que salvar.
-    const cada = S.ajustes.avisoCopia, l = S.lista('planes').concat(S.lista('ideas'), S.lista('bloques')).filter(function (x) { return x.creado > 1; });
+    // Lo de partida sin tocar (editado: 1) no cuenta: sin nada propio no hay nada que salvar.
+    const cada = S.ajustes.avisoCopia, l = S.lista('planes').concat(S.lista('ideas'), S.lista('bloques'), S.lista('notas')).map(function (x) { return x.creado > 1 ? x.creado : x.editado; }).filter(function (t) { return t > 1; });
     if (!cada || !l.length) return null;
-    const desde = ultima() || Math.min.apply(null, l.map(function (x) { return x.creado; }));
+    const desde = ultima() || Math.min.apply(null, l);
     if (Date.now() - desde <= cada * 86400000) return null;
     return el('div', { class: 'recado' }, el('p', { text: ultima() ? 'La última copia fuera del navegador es de ' + U.hace(U.clave(new Date(ultima()))) + '.' : 'Todavía no has guardado ninguna copia fuera del navegador.' }),
       UI.boton('Guardar copia', { icono: U.esTactil() ? 'compartir' : 'descargar', onclick: guardar }));

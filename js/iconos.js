@@ -13,7 +13,7 @@ PL.iconos = (function () {
     dias: 'M4.500 6h15v14h-15zM4.500 10.500h15M8.500 3.500V8M15.500 3.500V8M9 15.200l2.200 2.200L15.300 13',
     historico: 'M12 20.500a8.500 8.500 0 1 0-8.500-8.500M3.500 6.500V12H9M12 7.500V12l3 2',
     ideas: 'M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 0-3.500 10.900c.4.3.5.700.5 1.100h6c0-.4.1-.8.5-1.100A6 6 0 0 0 12 3.500z',
-    ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
+    notas: 'M4 6.800l1.500 1.500L8.300 5.300M4 15.800l1.500 1.500 2.800-3M12 7h8M12 16h8',
     mas: 'M12 5v14M5 12h14', cerrar: 'M6 6l12 12M18 6 6 18', bien: 'M5 12.500 10 17.500 19.500 7',
     buscar: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500 20.500 20.500',
     editar: 'M5 19l.8-3.800L16 5l3 3L8.800 18.200zM14 7l3 3', papelera: 'M5 7h14M9.500 7V4.500h5V7M7 7l.8 13h8.400L17 7M10.300 10.500v6M13.700 10.500v6',
@@ -35,6 +35,18 @@ PL.iconos = (function () {
     }
     return d + 'z';
   }
+  /** Rueda de ocho dientes con su agujero. */
+  function rueda() {
+    let d = '';
+    for (let i = 0; i < 8; i++) {
+      [[-0.25, 6.800], [-0.16, 9.300], [0.16, 9.300], [0.25, 6.800]].forEach(function (p) {
+        const a = Math.PI * i / 4 + p[0];
+        d += (d ? 'L' : 'M') + (12 + p[1] * Math.sin(a)).toFixed(2) + ' ' + (12 - p[1] * Math.cos(a)).toFixed(2);
+      });
+    }
+    return d + 'z' + redonda(12, 12, 2.700);
+  }
+  ICONOS.ajustes = rueda();
   // El orden es el de los colores de respuesta: rojo, azul, amarillo y verde.
   const FORMAS = [
     { nombre: 'corazón', d: ICONOS.corazon },

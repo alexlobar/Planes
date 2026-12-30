@@ -1,7 +1,8 @@
 /* ============================================================
-   enlaces.js — cada uno en su móvil, sin servidor. Hay dos enlaces:
+   enlaces.js — cada uno en su móvil, sin servidor. Hay tres enlaces:
      #partida=…  las ideas y los moods de uno, para que elija el otro
      #plan=…     un plan: la respuesta a una partida o una propuesta
+     #clave=…    conecta los dos móviles, para las sorpresas (sorpresas.js)
    Todo va detrás de «#», que el navegador no manda a ninguna parte:
    solo lo ve quien tiene el enlace.
    Forma: 1 (formato) + c|p (comprimido o no) + base64url + z (final,
@@ -11,7 +12,7 @@ window.PL = window.PL || {};
 PL.enlaces = (function () {
   'use strict';
   const U = PL.utils, S = PL.store, C = PL.calc, UI = PL.ui, el = U.el;
-  const FORMATO = 1, FIN = 'z', ENLACE = /#(partida|plan)=(\d+)([cp])([\w-]+)/;
+  const FORMATO = 1, FIN = 'z', ENLACE = /#(partida|plan|clave)=(\d+)([cp])([\w-]+)/;
   // Marcas de una idea dentro de la partida. Se suman.
   const VA = 1, PROXIMA = 2, RECIENTE = 4;
 
@@ -19,11 +20,14 @@ PL.enlaces = (function () {
   /** La dirección de la app. Abierta con doble clic no vale para otro móvil: se usa la publicada. */
   function casa() { return location.protocol === 'file:' ? U.WEB : location.origin + location.pathname.replace(/index\.html$/, ''); }
   function aBytes(o) { return new TextEncoder().encode(JSON.stringify(o)); }
-  function componer(tipo, modo, bytes) {
+  /** Bytes ⇄ base64url */
+  function aTexto(bytes) {
     let s = '';
     for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
-    return casa() + '#' + tipo + '=' + FORMATO + modo + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + FIN;
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
+  function deTexto(t) { return Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }); }
+  function componer(tipo, modo, bytes) { return casa() + '#' + tipo + '=' + FORMATO + modo + aTexto(bytes) + FIN; }
   function pasarPor(bytes, Clase) {
     return new Response(new Blob([bytes]).stream().pipeThrough(new Clase('deflate'))).arrayBuffer().then(function (b) { return new Uint8Array(b); });
   }
@@ -38,11 +42,11 @@ PL.enlaces = (function () {
     if (m[4].slice(-1) !== FIN) return mal(roto);
     if (m[3] === 'c' && !window.DecompressionStream) return mal('Este navegador es demasiado antiguo para abrir la partida. Actualízalo.');
     return Promise.resolve().then(function () {
-      const b = Uint8Array.from(atob(m[4].slice(0, -1).replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); });
+      const b = deTexto(m[4].slice(0, -1));
       return m[3] === 'c' ? pasarPor(b, window.DecompressionStream) : b;
     }).then(function (b) {
       const o = JSON.parse(new TextDecoder().decode(b));
-      return m[1] === 'partida' ? leerPartida(o) : leerPlan(o);
+      return m[1] === 'partida' ? leerPartida(o) : m[1] === 'plan' ? leerPlan(o) : leerClave(o);
     }).catch(function (e) { console.error(e); throw new Error(roto); });
   }
 
@@ -109,6 +113,13 @@ PL.enlaces = (function () {
     return { tipo: 'plan', plan: p, moods: moods, de: nombre(o.de), respuesta: o.r === 1, elegidos: lista(o.q).map(aMood).filter(Boolean), gustan: lista(o.g).filter(function (id) { return typeof id === 'string'; }).slice(0, 8) };
   }
 
+  /* ── La clave de las sorpresas ─────────────────────────── */
+  function deClave(clave) { return componer('clave', 'p', aBytes({ k: clave, de: S.ajustes.yo || undefined, pa: S.ajustes.nombre || undefined })); }
+  function leerClave(o) {
+    if (!/^[\w-]{43}$/.test(o.k)) throw new Error('Clave rota');
+    return { tipo: 'clave', clave: o.k, de: nombre(o.de), para: nombre(o.pa) };
+  }
+
   /* ── Mandar ────────────────────────────────────────────── */
   function comparte() { return U.esTactil() && !!navigator.share; }
   /** En el móvil abre el menú de compartir; en el PC copia. Llamar en el mismo toque. → promesa: ¿ha salido? */
@@ -173,7 +184,7 @@ PL.enlaces = (function () {
   /* ── Recibir ───────────────────────────────────────────── */
   /** Abre lo que venga en el enlace: juega la partida o enseña el plan. */
   function abrir(texto) {
-    return leer(texto).then(function (d) { if (d.tipo === 'partida') PL.jugar.invitado(d); else recibirPlan(d); return true; },
+    return leer(texto).then(function (d) { if (d.tipo === 'partida') PL.jugar.invitado(d); else if (d.tipo === 'plan') recibirPlan(d); else PL.sorpresas.conectar(d); return true; },
       function (e) { UI.avisar(e.message, { tipo: 'mal', ms: 9000 }); return false; });
   }
   function recibirPlan(d) {
@@ -200,5 +211,6 @@ PL.enlaces = (function () {
     });
   }
 
-  return { hay: hay, leer: leer, abrir: abrir, dePartida: dePartida, dePlan: dePlan, mandarPartida: mandarPartida, mandarPlan: mandarPlan, botones: botones };
+  return { hay: hay, leer: leer, abrir: abrir, dePartida: dePartida, dePlan: dePlan, mandarPartida: mandarPartida, mandarPlan: mandarPlan, botones: botones,
+    deClave: deClave, dar: dar, copiar: copiar, aTexto: aTexto, deTexto: deTexto };
 })();

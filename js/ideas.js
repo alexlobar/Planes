@@ -45,7 +45,8 @@ PL.ideas = (function () {
     op = op || {};
     const vez = ultimaVez(i);
     const sub = [i.donde !== 'igual' && U.de(U.DONDE, i.donde).nombre, U.de(U.COSTES, String(i.coste)).nombre, vez && 'hecho ' + U.hace(vez)].filter(Boolean).join(' · ');
-    const dentro = [PL.planes.sello(i.moods, op.mood), el('span', { class: 'fila-plan__texto' }, el('strong', { text: i.texto }), !op.corta && el('span', { class: 'fila-plan__sub', text: sub }))];
+    const dentro = [PL.planes.sello(i.moods, op.mood), el('span', { class: 'fila-plan__texto' }, el('strong', { text: i.texto }), !op.corta && el('span', { class: 'fila-plan__sub', text: sub }),
+      !op.corta && i.notas && el('span', { class: 'fila-plan__sub fila-plan__notas', text: i.notas }))];
     const b = UI.botonIcono('corazon', '', function () {
       const si = b.getAttribute('aria-pressed') !== 'true';
       if (op.alMarcar) op.alMarcar(si); else S.cambiar('ideas', i.id, { proxima: si });

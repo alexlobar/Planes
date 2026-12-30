@@ -156,8 +156,10 @@ PL.ui = (function () {
     }
     return n;
   }
-  function campoLargo(etiqueta, valor, ejemplo) {
-    return campo(etiqueta, el('textarea', { class: 'entrada', rows: '3', maxlength: '4000', placeholder: ejemplo, value: valor || '' }));
+  /** op: { filas, max, ayuda } */
+  function campoLargo(etiqueta, valor, ejemplo, op) {
+    op = op || {};
+    return campo(etiqueta, el('textarea', { class: 'entrada', rows: op.filas || 3, maxlength: op.max || 4000, placeholder: ejemplo, value: valor || '' }), op.ayuda);
   }
   /** grupos: [{ nombre, opciones: [{id, nombre}] }] u opciones sueltas */
   function campoLista(etiqueta, valor, opciones, op) {

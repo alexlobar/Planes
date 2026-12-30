@@ -2,13 +2,13 @@
    La versión debe coincidir con VERSION en js/utils.js y data-build en index.html.
    Cambiar CACHE es lo que obliga al móvil a descargar la versión nueva. */
 const PREFIX = 'planes-v';
-const CACHE = PREFIX + '0.2.0';
+const CACHE = PREFIX + '0.4.0';
 const ASSETS = [
   './', './index.html', './manifest.json', './icon.svg',
   './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './css/styles.css',
   './js/almacen.js', './js/guardado.js', './js/utils.js', './js/iconos.js', './js/store.js', './js/calc.js', './js/ui.js',
-  './js/copias.js', './js/enlaces.js', './js/planes.js', './js/jugar.js', './js/dias.js', './js/historico.js', './js/ideas.js', './js/ajustes.js', './js/app.js'
+  './js/copias.js', './js/enlaces.js', './js/sorpresas.js', './js/planes.js', './js/jugar.js', './js/dias.js', './js/historico.js', './js/ideas.js', './js/notas.js', './js/ajustes.js', './js/app.js'
 ];
 
 self.addEventListener('install', function (event) {

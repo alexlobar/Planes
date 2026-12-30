@@ -11,14 +11,15 @@ PL.app = (function () {
     { id: 'dias', nombre: 'Días', icono: 'dias' },
     { id: 'historico', nombre: 'Histórico', icono: 'historico' },
     { id: 'ideas', nombre: 'Ideas', icono: 'ideas' },
-    { id: 'ajustes', nombre: 'Ajustes', icono: 'ajustes' }
+    { id: 'notas', nombre: 'Notas', icono: 'notas' },
+    { id: 'ajustes', nombre: 'Ajustes', sinMenu: true }      // con el botón de arriba a la derecha
   ];
-  let actual = null, aviso = null, nav = null, main = null, yaVisto = '';
+  let actual = null, aviso = null, nav = null, main = null, yaVisto = '', anterior = 'jugar';
 
   /* ── Navegación: cada pantalla es un #nombre ───────────── */
   function pedida() { const h = location.hash.slice(1); return VISTAS.find(function (v) { return v.id === h; }) || VISTAS[0]; }
   /**
-   * Un enlace de partida o de plan (#partida=… o #plan=…). Se quita de la
+   * Un enlace de los de enlaces.js (#partida=…, #plan=… o #clave=…). Se quita de la
    * dirección antes de abrirlo: así recargar no lo repite.
    */
   function enlace() {
@@ -36,6 +37,7 @@ PL.app = (function () {
     if (enlace()) return;
     const v = pedida();
     if (actual === v) return;
+    if (actual && v.id === 'ajustes') anterior = actual.id;
     actual = v;
     volverAMontar();
     window.scrollTo(0, 0);
@@ -44,6 +46,12 @@ PL.app = (function () {
     VISTAS.forEach(function (v) { PL[v.id].desmontar(); });
     document.title = actual.id === 'jugar' ? 'Planes' : actual.nombre + ' · Planes';
     [].forEach.call(nav.querySelectorAll('a'), function (a) { if (a.dataset.vista === actual.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    // En Ajustes, el mismo botón vuelve a la pantalla de antes.
+    const b = document.getElementById('ir-ajustes'), dentro = actual.id === 'ajustes', titulo = dentro ? 'Cerrar ajustes' : 'Ajustes';
+    b.href = '#' + (dentro ? anterior : 'ajustes');
+    b.title = titulo;
+    b.setAttribute('aria-label', titulo);
+    b.replaceChildren(PL.iconos.icono(dentro ? 'cerrar' : 'ajustes'));
     main.replaceChildren();
     PL[actual.id].montar(main);
   }
@@ -102,7 +110,7 @@ PL.app = (function () {
     nav = document.getElementById('nav');
     main = document.getElementById('main');
     main.replaceChildren();
-    VISTAS.forEach(function (v) { nav.appendChild(el('a', { href: '#' + v.id, data: { vista: v.id } }, PL.iconos.icono(v.icono), el('span', { text: v.nombre }))); });
+    VISTAS.forEach(function (v) { if (!v.sinMenu) nav.appendChild(el('a', { href: '#' + v.id, data: { vista: v.id } }, PL.iconos.icono(v.icono), el('span', { text: v.nombre }))); });
     S.alFallar = falloAlGuardar;
     S.cargar();
     S.suscribir(repintar);
@@ -114,9 +122,11 @@ PL.app = (function () {
 
     // Y sin prisa, cuando ya se ve la app:
     if (r.estado !== 'local') S.datos.copiaSemanal().catch(function (e) { console.error(e); });
+    if (S.nuevas) UI.avisar('Hay ' + U.contar(S.nuevas, 'idea nueva', 'ideas nuevas') + ' en el juego, de Madrid y de toda España.', { ms: 9000, accion: { texto: 'Verlas', hacer: function () { location.hash = '#ideas'; } } });
+    PL.sorpresas.iniciar().then(function () { repintar(); PL.sorpresas.mirar(); }).catch(function (e) { console.warn('Sin sorpresas:', e); });
     // Medianoche o volver al día siguiente: «hoy» ya es otro día.
     let dia = U.hoy();
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && U.hoy() !== dia) { dia = U.hoy(); repintar(); } });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (U.hoy() !== dia) { dia = U.hoy(); repintar(); } PL.sorpresas.mirar(); });
     if (document.documentElement.dataset.build !== U.VERSION) {
       UI.avisar('El navegador ha mezclado dos versiones de Planes. Recarga la página.', { tipo: 'mal', fijo: true, accion: { texto: 'Recargar', hacer: function () { location.reload(); } } });
     }
