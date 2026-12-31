@@ -16,10 +16,14 @@ PL.notas = (function () {
   }
   function pintar() {
     if (!sitio || quieto) return;
-    const l = S.lista('notas').sort(function (a, b) { return a.creado - b.creado; });
+    const l = S.lista('notas').sort(function (a, b) { return a.creado - b.creado; }), medias = {};
+    // Lo que se está escribiendo no se pierde si la pantalla se rehace por otra cosa.
+    entradas(function (e) { if (e.value || e === document.activeElement) medias[e.dataset.nota] = { texto: e.value, foco: e === document.activeElement }; });
     sitio.replaceChildren();
     U.poner(sitio, l.length ? l.map(tarjeta) : [UI.vacio('No hay ninguna nota', 'Haz una lista de cosas que queréis hacer juntos y ve tachándolas.', [UI.boton('Nueva nota', { clase: 'btn--fuerte', onclick: function () { editar(null); } })])]);
+    entradas(function (e) { const m = medias[e.dataset.nota]; if (m) { e.value = m.texto; if (m.foco) e.focus({ preventScroll: true }); } });
   }
+  function entradas(hacer) { [].forEach.call(sitio.querySelectorAll('.rapido--nota .entrada'), hacer); }
   /** Guarda las cosas de una nota sin rehacer la pantalla: se cerraría el teclado al apuntar varias seguidas. */
   function poner(id, cosas) { quieto = true; try { S.cambiar('notas', id, { cosas: cosas }); } finally { quieto = false; } }
   /** Las cosas de la nota, con una cambiada (campos) o quitada (null). */
@@ -29,7 +33,7 @@ PL.notas = (function () {
 
   function tarjeta(n) {
     const lista = el('div', {});
-    const entrada = el('input', { type: 'text', class: 'entrada', maxlength: 200, placeholder: 'Añadir…', 'aria-label': 'Añadir a «' + n.titulo + '»', autocomplete: 'off', enterkeyhint: 'done' });
+    const entrada = el('input', { type: 'text', class: 'entrada', data: { nota: n.id }, maxlength: 200, placeholder: 'Añadir…', 'aria-label': 'Añadir a «' + n.titulo + '»', autocomplete: 'off', enterkeyhint: 'done' });
     function dibujar() {
       const cosas = S.ver('notas', n.id).cosas, faltan = cosas.filter(function (c) { return !c.hecho; }), hechas = cosas.filter(function (c) { return c.hecho; });
       const abierta = lista.querySelector('details[open]');
@@ -95,7 +99,12 @@ PL.notas = (function () {
           UI.avisar('«' + n.titulo + '» borrada.', { accion: { texto: 'Deshacer', hacer: function () { S.sacar('notas', n.id); } } });
         });
       } }),
-      revisar: function () { return titulo.leer().trim() || cosas.leer().trim() || texto.leer().trim() ? null : { texto: 'La nota está vacía.', campo: titulo }; },
+      revisar: function () {
+        const lineas = cosas.leer().split('\n'), larga = lineas.find(function (t) { return t.trim().length > 200; });
+        if (larga) return { texto: 'Hay una línea demasiado larga: «' + larga.trim().slice(0, 30) + '…». Pártela en varias o ponla en Texto.', campo: cosas };
+        if (lineas.length > 500) return { texto: 'Son más de 500 cosas. Repártelas en dos notas.', campo: cosas };
+        return titulo.leer().trim() || cosas.leer().trim() || texto.leer().trim() ? null : { texto: 'La nota está vacía.', campo: titulo };
+      },
       leer: function () {
         const viejas = o.cosas.slice();
         return S.guardar('notas', Object.assign({}, o, { titulo: titulo.leer(), texto: texto.leer(), cosas: cosas.leer().split('\n').map(function (t) { return t.trim(); }).filter(Boolean).map(function (t) {

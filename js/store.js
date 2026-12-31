@@ -129,8 +129,11 @@ PL.store = (function () {
    * no vuelven. → cuántas han entrado
    */
   function ponerAlDia(s) {
-    const todas = U.semilla();
+    const todas = U.semilla(), por = {};
     let n = 0;
+    // Las que nadie ha tocado (editado: 1) siguen a la versión: así llegan los retoques.
+    todas.forEach(function (i) { por[i.id] = i; });
+    s.ideas = s.ideas.map(function (i) { return i.editado === 1 && por[i.id] ? SANEAR.ideas(por[i.id]) : i; });
     todas.slice(s.semilla).forEach(function (i) { if (!s.ideas.some(function (x) { return x.id === i.id; })) { s.ideas.push(SANEAR.ideas(i)); n++; } });
     s.semilla = Math.max(s.semilla, todas.length);
     return n;
@@ -255,11 +258,18 @@ PL.store = (function () {
       const por = {}, orden = [];
       mio[c].concat(suyo[c]).forEach(function (x) {
         const y = por[x.id];
-        if (!y) { por[x.id] = x; orden.push(x.id); } else if (x.editado > y.editado) por[x.id] = x;
+        if (!y) { por[x.id] = x; orden.push(x.id); return; }
+        const gana = x.editado > y.editado ? x : y;
+        por[x.id] = c === 'notas' ? juntarNota(gana, gana === x ? y : x) : gana;
       });
       r[c] = orden.map(function (id) { return por[id]; });
     });
     return r;
+  }
+  /** La misma lista en dos sitios: gana la última, más lo que solo estaba en la otra. Perder algo apuntado es peor que repetirlo. */
+  function juntarNota(gana, otra) {
+    if (gana.borrado || otra.borrado) return gana;
+    return Object.assign({}, gana, { texto: gana.texto || otra.texto, cosas: gana.cosas.concat(otra.cosas.filter(function (a) { return !gana.cosas.some(function (b) { return b.id === a.id || b.texto === a.texto; }); })) });
   }
   function juntar(datos) { estado = juntarEstados(estado, limpiar(datos)); ponerAlDia(estado); return commit('todo'); }
   function reemplazar(datos) { estado = limpiar(datos); ponerAlDia(estado); return commit('todo'); }

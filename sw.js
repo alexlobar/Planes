@@ -2,7 +2,7 @@
    La versión debe coincidir con VERSION en js/utils.js y data-build en index.html.
    Cambiar CACHE es lo que obliga al móvil a descargar la versión nueva. */
 const PREFIX = 'planes-v';
-const CACHE = PREFIX + '0.4.0';
+const CACHE = PREFIX + '0.4.1';
 const ASSETS = [
   './', './index.html', './manifest.json', './icon.svg',
   './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png',

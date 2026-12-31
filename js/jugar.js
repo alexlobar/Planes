@@ -232,6 +232,7 @@ PL.jugar = (function () {
     }
     function resultado(idea, finalistas) {
       const base = { texto: idea.texto, moods: idea.moods, idea: idea.id, notas: idea.notas, jugado: true };
+      let puesto = false;            // un doble toque no lo apunta dos veces
       function apuntado(p) {
         if (mazo) { responder(p); return; }
         dejar = true;
@@ -245,7 +246,7 @@ PL.jugar = (function () {
       decir(idea.texto, [
         el('p', { class: 'texto', text: moodsDe(idea.moods).map(function (m) { return m.nombre; }).join(', ') }), idea.notas && el('p', { class: 'nota', text: idea.notas }),
         el('div', { class: 'resultado__botones' },
-          UI.boton(dia === U.hoy() ? 'Lo hacemos hoy' : 'Apuntar para ' + U.elDia(dia), { clase: 'btn--fuerte btn--grande', onclick: function () { apuntado(S.guardar('planes', Object.assign({ fecha: dia }, base))); } }),
+          UI.boton(dia === U.hoy() ? 'Lo hacemos hoy' : 'Apuntar para ' + U.elDia(dia), { clase: 'btn--fuerte btn--grande', onclick: function () { if (puesto) return; puesto = true; apuntado(S.guardar('planes', Object.assign({ fecha: dia }, base))); } }),
           UI.boton('Otro día', { icono: 'calendario', clase: 'btn--grande', onclick: function () { PL.planes.editar(null, Object.assign({ fecha: U.sumar(dia, 1) }, base), { alGuardar: apuntado }); } }),
           UI.boton('Jugar otra vez', { clase: 'btn--liso', onclick: repartir })),
         finalistas.length > 0 && el('section', { class: 'tarjeta resultado__resto' }, el('h2', { text: 'Se quedaron a las puertas' }),

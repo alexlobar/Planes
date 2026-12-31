@@ -72,7 +72,7 @@ PL.planes = (function () {
   function repetir(p) {
     const i = p.idea && S.ver('ideas', p.idea);
     if (i && !i.borrado) S.cambiar('ideas', i.id, { proxima: true });
-    else S.guardar('ideas', { texto: p.texto, moods: p.moods, proxima: true });
+    else S.guardar('ideas', { texto: p.texto, moods: p.moods, notas: p.notas, proxima: true });
     UI.avisar('«' + p.texto + '» está en ideas, para la próxima.');
   }
 

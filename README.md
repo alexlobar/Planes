@@ -2,7 +2,7 @@
 
 Un juego rápido para decidir qué hacemos hoy: se elige el mood, salen rondas de cuatro ideas contrarreloj y la que gana se apunta como plan. Con histórico, ideas para la próxima, días por delante, notas y sorpresas.
 
-Versión documentada: **0.4.0** · esquema de datos **2**.
+Versión documentada: **0.4.1** · esquema de datos **2**.
 
 ## Cómo se juega
 
@@ -30,9 +30,9 @@ Un mensaje, una foto o las dos cosas que le aparecen dentro de un sobre cuando a
 1. **Ajustes → Sorpresas → Preparar una.** Se elige el día, se escribe y se añade la foto. *Ver cómo queda* la enseña igual que la verá.
 2. **Descargar** da un fichero cifrado, `sorpresa-AAAA-MM-DD.txt`. **Abrir GitHub** lleva a donde se sube: se elige allí y *Commit changes*. Se pueden preparar varias y subirlas juntas.
 3. A los pocos minutos, **Comprobar** dice si ya está.
-4. **Solo la primera vez:** hay que mandarle el enlace que conecta los dos móviles. Lleva la clave. No le cuenta para qué es.
+4. **Solo la primera vez:** hay que mandarle el enlace que conecta los dos móviles. Lleva la clave. No le cuenta para qué es. Hasta que lo abra, si entra en *Ajustes* ve el apartado de Sorpresas; después desaparece de su móvil.
 
-Le aparece la primera vez que abra la app con internet ese día o hasta un mes después, y luego se queda en *Histórico*. Si tiene algo a medias, el sobre espera. Si lo cierra sin abrirlo, vuelve la próxima vez.
+Le aparece la primera vez que abra la app con internet ese día o hasta un mes después, y luego se queda en *Histórico*. Si la subes tarde, le sale igual durante la semana siguiente. Si tiene algo a medias, el sobre espera. Si lo cierra sin abrirlo, vuelve la próxima vez.
 
 - Hay **una por día**, y lo ya visto no cambia aunque se suba otra vez.
 - Para quitar una ya subida hay que borrar también su fichero en GitHub.
@@ -57,7 +57,7 @@ Le aparece la primera vez que abra la app con internet ese día o hasta un mes d
 
 1. Crea un repositorio público llamado `Planes` y entra en *Add file → Upload files*.
 2. Entra **dentro** de la carpeta `Planes`, selecciona todo y arrástralo.
-3. *Commit changes*. En *Settings → Pages*, rama `main`, carpeta `/ (root)`.
+3. *Commit changes*. A partir de ahí GitHub publica solo: se ve en *Actions* con un punto amarillo y **no hay que cancelarlo**. En *Settings → Pages*, rama `main`, carpeta `/ (root)`.
 4. A los 2 o 3 minutos estará en `https://alexlobar.github.io/Planes/`. Compruébalo desde `Plantillas`:
 
 ```powershell
@@ -112,14 +112,16 @@ Las sorpresas van en otra base, `planes-sorpresas`, con tres almacenes: `prepara
 - **Un plan es una sola cosa** que pasa de *Días* a *Histórico* al marcarlo como hecho. No se copia de un sitio a otro.
 - **Un plan es de un grupo de días por su fecha.** Si se mueve el primer día, sus planes sin hacer se mueven con él. Borrar el grupo no borra los planes.
 - **El mood nunca se afloja.** Si con el sitio y el dinero salen menos de cuatro ideas, primero entra alguna más cara y luego las de cualquier sitio, y la app lo dice.
+- **Los viajes de finde solo están en *Escapada*.** En los demás moods saldrían como plan para esa misma noche.
+- **Al juntar una copia, una lista que está en los dos sitios suma lo de las dos.** Puede volver algo que habías borrado de ella; perder algo apuntado sería peor.
 - **El sorteo no es puro azar:** lo marcado *para la próxima* sale antes, y lo hecho en los últimos 30 días, lo último.
 - **Lo borrado se guarda 30 días** sin verse, para que juntar una copia antigua no lo resucite.
 - **Los nombres no van en el código.** El repositorio es público: se escriben en Ajustes y solo viajan dentro de vuestros enlaces.
 - **Los enlaces llevan los datos dentro, detrás de `#`.** El navegador no manda esa parte a GitHub ni a nadie: la ve quien tenga el enlace, es decir, vuestro chat.
-- **Las ideas de partida nuevas llegan también a quien ya usa la app.** Se apunta hasta cuál se han puesto (`semilla`), así que las que hayáis borrado no vuelven.
-- **Las ideas de partida van en el enlace como una cifra**, por su puesto en la lista: por eso ocupa poco. En `utils.js` solo se pueden añadir ideas al final; cambiar o quitar una haría que un enlace enseñara otra cosa.
+- **Las ideas de partida nuevas llegan también a quien ya usa la app.** Se apunta hasta cuál se han puesto (`semilla`), así que las que hayáis borrado no vuelven. Las que no habéis tocado cogen también los retoques de cada versión.
+- **Las ideas de partida van en el enlace como una cifra**, por su puesto en la lista: por eso ocupa poco. En `utils.js` se añaden al final; quitar una o cambiar de qué va haría que un enlace enseñara otra cosa.
 - **Las sorpresas van cifradas** (AES-GCM de 256 bits) porque el repositorio es público: lo único que se ve es que hay un fichero y su día. La fecha va atada al contenido, y las fotos se reducen y pierden los datos que llevan dentro, como el sitio donde se hicieron.
-- **El nombre del fichero es el día** para que su móvil sepa qué buscar sin servidor: mira hoy, ayer y los días que lleve sin abrir la app.
+- **El nombre del fichero es el día** para que su móvil sepa qué buscar sin servidor: mira hoy, los siete días de antes y los que lleve sin abrir la app.
 - **Un plan mandado tiene el mismo id en los dos móviles.** Recibirlo nunca quita que ya esté hecho ni su nota.
 
 ## Límites

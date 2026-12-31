@@ -15,7 +15,8 @@ PL.sorpresas = (function () {
   const MARCA = 'planes-sorpresa.', FORMATO = 1;
   const LADO = 1400;                 // píxeles del lado largo de la foto
   const MAX_DIAS = 31;               // cuánto espera una sorpresa a que se abra la app
-  const HASTA = 'sorpresasHasta';    // hasta qué día se ha mirado (una preferencia: si se pierde, se mira una semana)
+  const SEMANA = 7;                  // los días que se miran siempre, por si se sube tarde
+  const HASTA = 'sorpresasHasta';    // hasta qué día se ha mirado (una preferencia)
   const LLUVIAS = [{ id: '❤️', nombre: '❤️ Corazones' }, { id: '🌹', nombre: '🌹 Rosas' }, { id: '⭐', nombre: '⭐ Estrellas' }, { id: '🎉', nombre: '🎉 Fiesta' }, { id: '', nombre: 'Nada' }];
 
   /* ── Guardar ───────────────────────────────────────────────
@@ -36,11 +37,13 @@ PL.sorpresas = (function () {
       r.onerror = function () { mal(r.error); };
     }).then(function (b) {
       base = b;
-      base.onversionchange = function () { base.close(); };
+      // El móvil puede cerrarla con la app de fondo: la próxima vez se abre de nuevo.
+      base.onclose = function () { lista = null; };
+      base.onversionchange = function () { b.close(); lista = null; };
       const nombres = Object.keys(datos), tx = base.transaction(nombres);
       nombres.forEach(function (n) { tx.objectStore(n).getAll().onsuccess = function (e) { datos[n] = e.target.result; }; });
       return fin(tx);
-    }).then(function () { cargado = true; });
+    }).then(function () { cargado = true; }, function (e) { lista = null; throw e; });
     return lista;
   }
   function claveDe(almacen, x) { return almacen === 'claves' ? x.id : x.fecha; }
@@ -126,7 +129,6 @@ PL.sorpresas = (function () {
       if (mia() && mia().valor === d.clave) { UI.avisar('Este enlace es para el otro móvil: mándaselo y que lo abra allí.', { ms: 8000 }); return null; }
       return poner('claves', { id: d.clave, valor: d.clave }).then(function () {
         if (!S.ajustes.yo && !S.ajustes.nombre) S.ajuste({ yo: d.para, nombre: d.de });
-        UI.pref(HASTA, U.sumar(U.hoy(), -7));
         ultimaVez = 0;
         UI.avisar('Listo: este móvil ya está conectado con el de ' + (d.de || 'tu pareja') + '.', { ms: 6000 });
         PL.app.repintar();
@@ -143,12 +145,12 @@ PL.sorpresas = (function () {
     if (!suyas().length || mirando || pendiente || Date.now() - ultimaVez < 30000 || !puedeCifrar()) return;
     mirando = true;
     ultimaVez = Date.now();
-    const hoy = U.hoy(), ayer = U.sumar(hoy, -1), hasta = UI.pref(HASTA), dias = [];
-    // Siempre hoy y ayer (pudo subirse después de mirar), y los días sin abrir la app.
-    let f = U.fecha(hasta) && hasta < ayer ? hasta : ayer;
+    const hoy = U.hoy(), semana = U.sumar(hoy, -SEMANA), hasta = UI.pref(HASTA), dias = [];
+    let f = U.fecha(hasta) && hasta < semana ? hasta : semana;
     if (U.entre(f, hoy) > MAX_DIAS) f = U.sumar(hoy, -MAX_DIAS);
     for (; f <= hoy; f = U.sumar(f, 1)) dias.push(f);
-    dias.reduce(function (antes, dia) { return antes.then(function (ya) { return ya || deEseDia(dia); }); }, Promise.resolve(null)).then(function (s) {
+    Promise.all(dias.map(deEseDia)).then(function (l) {
+      const s = l.find(Boolean);
       if (s) { pendiente = s; asomar(); } else if (!Object.keys(saltadas).length) UI.pref(HASTA, hoy);
     }).catch(function (e) { console.warn('Sorpresas:', e.message); }).then(function () { mirando = false; });
   }
@@ -161,7 +163,7 @@ PL.sorpresas = (function () {
   /** Espera a que no haya nada a medias: una partida, un formulario, algo escrito… */
   function asomar() {
     const a = document.activeElement;
-    if (UI.ventanas || document.hidden || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { setTimeout(asomar, 1500); return; }
+    if (UI.ventanas || document.hidden || document.querySelector('dialog[open]') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { setTimeout(asomar, 1500); return; }
     const s = pendiente;
     let abierta = false;
     ensenar(s, { alAbrir: function () {
@@ -242,6 +244,7 @@ PL.sorpresas = (function () {
       el('p', { class: 'texto', text: conSuNombre('Prepara un mensaje o una foto y le aparecerá al abrir la app el día que elijas.', 'Prepara un mensaje o una foto y le aparecerá a {} al abrir la app el día que elijas.') }),
       luego.length > 0 && el('ul', {}, luego.map(fila)),
       antes.length > 0 && el('details', { class: 'hechas' }, el('summary', { text: U.contar(antes.length, 'anterior', 'anteriores') }), el('ul', {}, antes.map(fila))),
+      orden.length > 0 && el('p', { class: 'campo__ayuda', text: 'No van en las copias de seguridad: las fotos y la clave solo están en este navegador.' }),
       mia() && !mia().mandada && conexion(),
       el('div', { class: 'fila' }, UI.boton('Preparar una', { icono: 'mas', clase: 'btn--fuerte', onclick: function () { editar(null); } }),
         mia() && mia().mandada && UI.boton('Volver a conectar su móvil', { onclick: function () { UI.abrir({ titulo: 'Conectar su móvil', clase: 'ventana--corta', cuerpo: conexion() }); } })));
@@ -292,7 +295,7 @@ PL.sorpresas = (function () {
   function editar(s, borrador) {
     if (!puedeCifrar()) { UI.avisar('Este navegador no puede cifrar aquí. Abre la app desde ' + U.WEB, { tipo: 'mal', ms: 9000 }); return; }
     const o = borrador || s || { fecha: libre(), titulo: '', texto: '', lluvia: '❤️', foto: null };
-    const dia = UI.campoTexto('¿Qué día le aparece?', o.fecha, { tipo: 'date', ayuda: 'La primera vez que abra la app ese día o después. Una por día.' });
+    const dia = UI.campoTexto('¿Qué día le aparece?', o.fecha < U.hoy() ? libre() : o.fecha, { tipo: 'date', ayuda: 'La primera vez que abra la app ese día o después. Una por día.' });
     dia.control.min = U.hoy();
     const titulo = UI.campoTexto('Título', o.titulo, { max: 60, ejemplo: 'Para ti' }), texto = UI.campoLargo('Mensaje', o.texto, 'Lo que le quieras decir', { filas: 5, max: 2000 });
     const foto = campoFoto(o.foto), lluvia = UI.opciones('Que lluevan', o.lluvia, LLUVIAS);
@@ -310,7 +313,7 @@ PL.sorpresas = (function () {
       leer: function () {
         const x = leer();
         // Si ya se había subido con otro día, aquel fichero sobra: hay que decirlo.
-        if (s) { x.sacada = s.fecha === x.fecha ? s.sacada : 0; x.publicada = s.fecha === x.fecha ? s.publicada : 0; x.sobra = s.fecha !== x.fecha && s.sacada ? s.fecha : s.sobra; }
+        if (s) { x.sacada = s.fecha === x.fecha ? s.sacada : 0; x.publicada = s.fecha === x.fecha ? s.publicada : 0; x.sobra = s.fecha !== x.fecha && s.sacada ? s.fecha : s.sobra; if (x.sobra === x.fecha) x.sobra = ''; }
         return x;
       },
       alGuardar: function (x) {
@@ -329,14 +332,14 @@ PL.sorpresas = (function () {
     const pasada = fecha < U.hoy(), fichero = nombre(fecha);
     const v = UI.abrir({
       titulo: 'Sorpresa para ' + U.elDia(fecha), clase: 'ventana--corta', repintar: pintar,
-      pie: [UI.boton('Borrar', { icono: 'papelera', onclick: borrar }), !pasada && UI.boton('Cambiar', { icono: 'editar', onclick: function () { v.cerrar(true).then(function () { editar(s); }); } }),
+      pie: [UI.boton('Borrar', { icono: 'papelera', onclick: borrar }), UI.boton('Cambiar', { icono: 'editar', onclick: function () { v.cerrar(true).then(function () { editar(s); }); } }),
         UI.boton('Ver cómo queda', { onclick: function () { ensenar(Object.assign({}, s, { de: S.ajustes.yo }), {}); } })]
     });
     function guardar(campos) { return poner('preparadas', Object.assign({}, s, campos)).then(function (x) { s = x; PL.app.repintar(); }).catch(fallo); }
     function enlace(texto, url, clase) { return el('a', { class: 'btn ' + (clase || ''), href: url, target: '_blank', rel: 'noopener' }, texto); }
     function paso(titulo, ayuda, boton) { return el('li', { class: 'paso' }, el('div', {}, el('strong', { text: titulo }), ayuda && el('p', { class: 'texto', text: ayuda })), boton); }
     function pintar() {
-      if (pasada) { v.cuerpo.replaceChildren(el('p', { class: 'texto', text: 'El día ya pasó. Si la subiste y aún no ha abierto la app, le saldrá igual hasta un mes después.' })); return; }
+      if (pasada) { v.cuerpo.replaceChildren(el('p', { class: 'texto', text: 'El día ya pasó. Si la subiste y aún no ha abierto la app, le saldrá igual hasta un mes después. Si no la subiste, ponle otro día en «Cambiar».' })); return; }
       const lista_ = s.publicada === s.editado;
       v.cuerpo.replaceChildren();
       U.poner(v.cuerpo, [
@@ -365,7 +368,10 @@ PL.sorpresas = (function () {
     function comprobar() {
       decir('Mirando…');
       traer(fecha).then(function (t) {
-        if (!t) return 'Todavía no está. Si hace más de diez minutos que la subiste, mira que en GitHub se llame justo ' + fichero + '.';
+        if (!t) {
+          const no = 'Todavía no está. Si hace más de diez minutos que la subiste, mira que en GitHub se llame justo ' + fichero + '.';
+          return s.publicada ? guardar({ publicada: 0 }).then(function () { pintar(); return no; }) : no;
+        }
         return descifrar(t, fecha, mia().valor).then(function (x) {
           if (!x) return 'Hay un fichero de ese día, pero no se puede abrir: se hizo en otro dispositivo o llegó cortado. Descárgalo y súbelo otra vez.';
           return guardar({ publicada: x.editado, sacada: s.sacada || x.editado }).then(function () {

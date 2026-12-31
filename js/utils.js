@@ -8,8 +8,8 @@ PL.utils = (function () {
 
   /* La versión va en TRES sitios que deben coincidir:
      aquí, en sw.js (CACHE) y en index.html (data-build). */
-  const VERSION = '0.4.0';
-  const BUILD_DATE = '2026-12-30';
+  const VERSION = '0.4.1';
+  const BUILD_DATE = '2026-12-31';
   const CACHE_PREFIX = 'planes-v';
   const WEB = 'https://alexlobar.github.io/Planes/';     // para los enlaces hechos desde el archivo del PC
   const REPO = 'https://github.com/alexlobar/Planes';    // donde se suben las sorpresas
@@ -36,7 +36,7 @@ PL.utils = (function () {
   ];
 
   // Ideas de partida, para poder jugar desde el primer minuto: [texto, moods, dónde, coste, notas]
-  // Los enlaces de partida las nombran por su puesto: solo se añade al final, sin cambiar ni quitar.
+  // Los enlaces de partida las nombran por su puesto: se añade al final. Una se puede retocar, pero no quitar ni cambiar de qué va.
   const SEMILLA = [
     ['Cena con velas en casa', 'romantico tranqui', 'casa', 1],
     ['Ver el atardecer desde un sitio alto', 'romantico', 'fuera', 0],
@@ -80,9 +80,9 @@ PL.utils = (function () {
     ['Taller de cerámica', 'cultura romantico', 'fuera', 2],
     ['Excursión a un pueblo cercano', 'escapada', 'fuera', 1],
     ['Noche de hotel sin salir de la ciudad', 'escapada romantico', 'fuera', 2],
-    ['Fin de semana en una casa rural', 'escapada tranqui', 'fuera', 2],
+    ['Fin de semana en una casa rural', 'escapada', 'fuera', 2],
     ['Día de playa o de río', 'escapada', 'fuera', 0],
-    ['Viaje sorpresa: uno elige y el otro hace la maleta', 'escapada aventura', 'fuera', 2],
+    ['Viaje sorpresa: uno elige y el otro hace la maleta', 'escapada', 'fuera', 2],
     ['Planear nuestro próximo viaje', 'escapada tranqui', 'casa', 0],
     ['Noche de juegos de mesa', 'picarse tranqui', 'casa', 0],
     ['Sala de escape', 'picarse aventura', 'fuera', 2],
@@ -154,29 +154,29 @@ PL.utils = (function () {
     ['Aranjuez: palacio y jardines', 'escapada romantico', 'fuera', 1, 'Se llega en Cercanías.'],
     ['El Escorial y subir al monte Abantos', 'escapada cultura aventura', 'fuera', 1],
 
-    // Para un finde por España.
-    ['Finde en Cuenca', 'escapada romantico', 'fuera', 2, 'Casas Colgadas y hoces. A menos de dos horas.'],
-    ['Finde en Sigüenza', 'escapada romantico', 'fuera', 2, 'Guadalajara. Castillo y casco medieval, a menos de dos horas.'],
-    ['Finde en Alcalá del Júcar', 'escapada aventura', 'fuera', 2, 'Albacete. Un pueblo subido a la roca, con el río alrededor.'],
-    ['Finde en Salamanca', 'escapada comer', 'fuera', 2, 'La piedra dorada al atardecer y tapas de noche.'],
-    ['Finde en León', 'escapada comer', 'fuera', 2, 'Catedral, callejones y tapas.'],
-    ['La Alberca y Mogarraz', 'escapada tranqui', 'fuera', 2, 'Pueblos de piedra y madera en la Sierra de Francia, Salamanca.'],
-    ['Puebla de Sanabria', 'escapada tranqui', 'fuera', 2, 'Zamora. Castillo en lo alto, calles de piedra y el lago cerca.'],
-    ['Finde en Córdoba', 'escapada cultura', 'fuera', 2, 'La Mezquita, el Alcázar y tapas.'],
-    ['Finde en Sevilla', 'escapada comer', 'fuera', 2, 'Tapas de día y flamenco de noche.'],
-    ['Finde en Granada', 'escapada cultura romantico', 'fuera', 2, 'Primero las entradas de la Alhambra, que se agotan, y luego el viaje.'],
-    ['Ronda y el Puente Nuevo', 'escapada romantico', 'fuera', 2, 'Málaga. Miradores sobre el tajo y viñedos cerca.'],
-    ['Tarifa, con África enfrente', 'escapada aventura', 'fuera', 2, 'Cádiz. Playas, callejuelas y viento.'],
-    ['Finde en Cartagena', 'escapada cultura', 'fuera', 2, 'Murcia. Casco histórico y playa.'],
-    ['San Sebastián de pintxos', 'escapada comer', 'fuera', 2, 'Paseo por la playa y de bar en bar.'],
-    ['Laguardia y una bodega', 'escapada comer romantico', 'fuera', 2, 'Álava. Pueblo amurallado sin coches, entre viñas.'],
-    ['Potes y los Picos de Europa', 'escapada aventura', 'fuera', 2, 'Cantabria. Queserías, puentes medievales y cena junto al río.'],
-    ['Santillana del Mar y San Vicente de la Barquera', 'escapada tranqui', 'fuera', 2, 'Cantabria.'],
-    ['Marisco en el puerto de Cudillero', 'escapada comer', 'fuera', 2, 'Asturias. Casas de colores sobre el puerto.'],
-    ['Ribadeo y la playa de las Catedrales', 'escapada aventura', 'fuera', 2, 'Lugo. Se ve con marea baja: mirad la hora y si hace falta reserva.'],
-    ['Cadaqués y la casa de Dalí', 'escapada cultura', 'fuera', 2, 'Girona. La casa está en Portlligat y se visita con reserva.'],
-    ['Besalú y Castellfollit de la Roca', 'escapada romantico', 'fuera', 2, 'Girona. Un puente medieval y un pueblo al borde de un barranco.'],
-    ['Valldemossa y el tranvía de Sóller', 'escapada romantico', 'fuera', 2, 'Mallorca.']
+    // Para un finde por España. Solo en Escapada: en los demás moods saldrían para esta misma noche.
+    ['Finde en Cuenca', 'escapada', 'fuera', 2, 'Casas Colgadas y hoces. A menos de dos horas.'],
+    ['Finde en Sigüenza', 'escapada', 'fuera', 2, 'Guadalajara. Castillo y casco medieval, a menos de dos horas.'],
+    ['Finde en Alcalá del Júcar', 'escapada', 'fuera', 2, 'Albacete. Un pueblo subido a la roca, con el río alrededor.'],
+    ['Finde en Salamanca', 'escapada', 'fuera', 2, 'La piedra dorada al atardecer y tapas de noche.'],
+    ['Finde en León', 'escapada', 'fuera', 2, 'Catedral, callejones y tapas.'],
+    ['La Alberca y Mogarraz', 'escapada', 'fuera', 2, 'Pueblos de piedra y madera en la Sierra de Francia, Salamanca.'],
+    ['Puebla de Sanabria', 'escapada', 'fuera', 2, 'Zamora. Castillo en lo alto, calles de piedra y el lago cerca.'],
+    ['Finde en Córdoba', 'escapada', 'fuera', 2, 'La Mezquita, el Alcázar y tapas.'],
+    ['Finde en Sevilla', 'escapada', 'fuera', 2, 'Tapas de día y flamenco de noche.'],
+    ['Finde en Granada', 'escapada', 'fuera', 2, 'Primero las entradas de la Alhambra, que se agotan, y luego el viaje.'],
+    ['Ronda y el Puente Nuevo', 'escapada', 'fuera', 2, 'Málaga. Miradores sobre el tajo y viñedos cerca.'],
+    ['Tarifa, con África enfrente', 'escapada', 'fuera', 2, 'Cádiz. Playas, callejuelas y viento.'],
+    ['Finde en Cartagena', 'escapada', 'fuera', 2, 'Murcia. Casco histórico y playa.'],
+    ['San Sebastián de pintxos', 'escapada', 'fuera', 2, 'Paseo por la playa y de bar en bar.'],
+    ['Laguardia y una bodega', 'escapada', 'fuera', 2, 'Álava. Pueblo amurallado sin coches, entre viñas.'],
+    ['Potes y los Picos de Europa', 'escapada', 'fuera', 2, 'Cantabria. Queserías, puentes medievales y cena junto al río.'],
+    ['Santillana del Mar y San Vicente de la Barquera', 'escapada', 'fuera', 2, 'Cantabria.'],
+    ['Marisco en el puerto de Cudillero', 'escapada', 'fuera', 2, 'Asturias. Casas de colores sobre el puerto.'],
+    ['Ribadeo y la playa de las Catedrales', 'escapada', 'fuera', 2, 'Lugo. Se ve con marea baja: mirad la hora y si hace falta reserva.'],
+    ['Cadaqués y la casa de Dalí', 'escapada', 'fuera', 2, 'Girona. La casa está en Portlligat y se visita con reserva.'],
+    ['Besalú y Castellfollit de la Roca', 'escapada', 'fuera', 2, 'Girona. Un puente medieval y un pueblo al borde de un barranco.'],
+    ['Valldemossa y el tranvía de Sóller', 'escapada', 'fuera', 2, 'Mallorca.']
   ];
   /** Las ideas de partida con id fijo: al juntar copias de dos móviles no se duplican. */
   function semilla() {
